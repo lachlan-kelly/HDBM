@@ -299,7 +299,7 @@ function buildCode(){
   while(parts.length&&!parts.at(-1)) parts.pop();
   return '#b/'+parts.join('/');
 }
-function keep(){try{localStorage.setItem('hd-build',JSON.stringify({meta,picks,learned}))}catch(e){}}
+function keep(){try{sessionStorage.setItem('hd-build',JSON.stringify({meta,picks,learned}))}catch(e){}}
 document.addEventListener('click',e=>{
   const t=e.target.closest('button'); if(!t) return;
   const {add,sub,drop,open}=t.dataset;
@@ -327,7 +327,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     picks=Object.fromEntries(Object.entries(p||{}).filter(([i,n])=>card(i)&&n>0));
   };
   try{
-    const saved=JSON.parse(localStorage.getItem('hd-build'));
+    const saved=JSON.parse(sessionStorage.getItem('hd-build'));
     if(saved) load(saved.meta,saved.picks,saved.learned);
   }catch(e){}
   try{
