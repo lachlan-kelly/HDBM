@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="en"><head>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hero’s Demise Build Maker</title>
-<link href="https://fonts.googleapis.com/css2?family=Fondamento&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fondamento&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0e0c0d;color:#eee;font:16px/1.4 Fondamento,Georgia,serif;padding:16px}
@@ -70,7 +71,65 @@ dialog{background:#0e0c0d;color:#eee;border:1px solid #777;width:min(560px,94vw)
 <body>
 <h1>Hero’s Demise Build Maker</h1>
 
+<section id="adm">
+  <h2>Admin editor</h2>
+  <div id="note" role="status" style="position:fixed;bottom:12px;left:12px;z-index:9;background:#242426;border:1px solid #ffcc55;padding:8px 14px" hidden></div>
+  <div class="row">
+    <button id="export">Export public site</button>
+    <button id="backup">Download backup</button>
+    <label>Restore backup<input type="file" id="restore" accept=".json"></label>
+  </div>
 
+  <h2>Categories</h2>
+  <form id="catForm" class="row">
+    <label>Edit<select id="catPick"></select></label>
+    <label>Name<input id="catName" required></label>
+    <label>Colour<input type="color" id="catColor" value="#d4b46a"></label>
+    <label>Max different cards (0 = no limit)<input type="number" id="catLimit" min="0" value="0"></label>
+    <button type="button" id="catSave">Save category</button>
+    <button type="button" id="catDel">Delete category</button>
+  </form>
+
+    <h2>Card</h2>
+  <form id="cardForm">
+    <div class="row">
+      <label>Milestone for<select id="ms"></select></label>
+      <label>Category<select id="cat"></select></label>
+      <label>Name<input id="name" required></label>
+      <label id="ccolorBox">Class colour<input type="color" id="ccolor" value="#d4b46a"></label>
+      <label>Top label (blank = category name)<input id="label" placeholder="KNIGHT · MILESTONE"></label>
+    </div>
+    <div class="row">
+      <label>Description<textarea id="desc"></textarea></label>
+      <label>Green stat line. Numbers multiply by level; [20] stays fixed<textarea id="stat" placeholder="-8% heavy attack cooldown"></textarea></label>
+    </div>
+    <div class="row">
+      <label>Max level<input type="number" id="max" min="1" value="5"></label>
+      <label>Requires card (class or weapon path)<select id="req"></select></label>
+      <button type="button" id="cardSave">Save card</button>
+      <button type="button" id="newCard">Clear form</button>
+    </div>
+  </form>
+  <div id="preview"></div>
+  <h2>All cards</h2>
+  <div class="row">
+    <select id="filter" aria-label="Category"></select>
+    <input id="search" placeholder="Search cards" aria-label="Search cards">
+  </div>
+  <div id="library" class="grid"></div>
+  <h2>Skill tree editor</h2>
+  <div class="row"><label>Tree<select id="treePick"></select></label></div>
+  <p class="req">Click a node to edit it. Click an empty square to position the node in the form.</p>
+  <div class="scroll" style="max-height:520px"><div class="tree" id="treeEdit"></div></div>
+  <div class="row"><label>Name<input id="n_name" ></label><label>Symbol in square<input id="n_icon" maxlength="3"></label><label>Section (e.g. Adaptation)<input id="n_section" ></label><label>Path (e.g. Gambler)<input id="n_path" ></label><label>Colour<input id="n_color" type="color"></label></div>
+  <div class="row"><label>Column<input id="n_x" type="number"></label><label>Row<input id="n_y" type="number"></label><label>Requires node<select id="n_parent"></select></label><label>Cost per rank<input id="n_cost" type="number" min="0"></label><label>Ranks<input id="n_ranks" type="number" min="1"></label></div>
+  <div class="row">Learning this node locks: <span id="lockBox" class="row" style="margin:0"></span></div>
+  <div class="row"><label>Description<textarea id="n_desc"></textarea></label><label>Green stat line (optional)<textarea id="n_stat"></textarea></label></div>
+  <h2>Exclusive paths</h2>
+  <div class="row"><select id="pairA" aria-label="First path"></select><select id="pairB" aria-label="Second path"></select><button id="pairAdd">Lock each other</button><button id="pairDel">Remove lock</button></div>
+  <ul id="lockList"></ul>
+  <div class="row"><button id="nodeSave">Save node</button><button id="nodeDel">Delete node</button><button id="nodeNew">New node</button><label>Total skill points (0 = no limit)<input type="number" id="points_max" min="0"></label></div>
+</section>
 
 <main class="build">
   <h2>Your build</h2>
@@ -84,10 +143,10 @@ dialog{background:#0e0c0d;color:#eee;border:1px solid #777;width:min(560px,94vw)
   <div class="row">
     <button id="share">Copy build link</button>
     <button id="clear">Clear build</button>
-    <span id="msg" role="status"></span>
+    <span id="msg" role="status" style="overflow-wrap:anywhere;min-width:0"></span>
   </div>
   <div class="row tabs"><button data-tab="cards" aria-pressed="true">Cards and stats</button><button data-tab="tree" aria-pressed="false">Skill tree</button></div>
-  <div id="tab-tree" hidden=""><h2>Universal skill tree</h2><p id="points"></p><div class="scroll"><div class="tree" id="tree"></div></div>
+  <div id="tab-tree" hidden><h2>Universal skill tree</h2><p id="points"></p><div class="scroll"><div class="tree" id="tree"></div></div>
     <h2 id="classTitle"></h2><p id="cpoints"></p><div class="scroll" id="classScroll"><div class="tree" id="ctree"></div></div></div>
   <div id="tab-cards">
   <div class="grid" id="slots"></div>
@@ -105,7 +164,15 @@ dialog{background:#0e0c0d;color:#eee;border:1px solid #777;width:min(560px,94vw)
   <div id="choices"></div>
 </dialog>
 
-<script type="application/json" id="data">{"cats":[{"id":"class","name":"Class","color":"#ffffff","limit":1},{"id":"weapon","name":"Weapon","color":"#fe8b3c","limit":1},{"id":"my60ipqv43tb","name":"Combat","color":"#eb5445","limit":0},{"id":"my60p5vuqmqc","name":"Recovery","color":"#549b5b","limit":0},{"id":"my60pypcz1kf","name":"Item","color":"#a86eb4","limit":0},{"id":"my60r2kj76zz","name":"Movement","color":"#4887b4","limit":0},{"id":"my60s815lsl1","name":"Utility","color":"#a48b57","limit":0},{"id":"my611pjk9jgh","name":"Knight","color":"#c8a9ff","limit":0},{"id":"my64wtonzfxj","name":"Rogue","color":"#5ba188","limit":0}],"cards":[{"id":"my60fz834jsl","ms":"","cat":"class","name":"Knight","label":"","desc":"A sword with the ability to block attacks in front of you, or perfect block them to take no damage and stun the enemy. In-run upgrades can provide extra damage reduction or boosts to your block.","stat":"","req":""},{"id":"my60gs6883ub","ms":"","cat":"class","name":"Rogue","label":"","desc":"A dagger with the ability to parry attacks. Slightly lower max health, but your dagger swings quick and draws quick. In-run upgrades help with movement and parrying","stat":"","req":""},{"id":"my60h7hm9tcr","ms":"","cat":"class","name":"Archer","label":"","desc":"Low max health but makes up for it with ranged weaponry and the ability to create distance with the dodge. Your heavy attack is an arrow stab, just in case if you run out of arrows. In-run upgrades help arrow recharge rate, max arrows, and dash distance.","stat":"","req":""},{"id":"my60m11ssq7j","ms":"","cat":"my60ipqv43tb","name":"Charge Speed","label":"","desc":"Light and heavy attacks charge faster.","stat":"+12% charge speed","req":""},{"id":"my60mfv41l21","ms":"","cat":"my60ipqv43tb","name":"Sharpness","label":"","desc":"Your attacks deal more damage.","stat":"+4% damage","req":""},{"id":"my60mrwxfl2e","ms":"","cat":"my60ipqv43tb","name":"Heavy Attack...","label":"","desc":"Your heavy attack is ready again sooner.","stat":"-8% heavy attack cooldown","req":""},{"id":"my60uiul3w72","ms":"","cat":"my60p5vuqmqc","name":"Revive Speed","label":"","desc":"You revive downed teammates\nKeep moving forward to build\nfaster.","stat":"+15% revive speed","req":""},{"id":"my60uupfeu0h","ms":"","cat":"my60p5vuqmqc","name":"Heal Rate","label":"","desc":"Medical supplies heal you and others faster.","stat":"+15% healing speed","req":""},{"id":"my60vdmxsfh3","ms":"","cat":"my60p5vuqmqc","name":"Bandage Stock","label":"","desc":"Carry more bandages: your bandage meter holds more healing.","stat":"+35 max bandage meter","req":""},{"id":"my60w165rhur","ms":"","cat":"my60pypcz1kf","name":"Barricade","label":"","desc":"Put up a barricade enemies must break through. You can walk through it and fight over it. Repair it with the hammer, or pick it up (E) to move it.","stat":"","req":""},{"id":"my60wasfx3c9","ms":"","cat":"my60pypcz1kf","name":"Smoke Bomb","label":"","desc":"Set off smoke where you stand: you and nearby teammates are cloaked for 6 s. 30 s cooldown.","stat":"","req":""},{"id":"my60ws95rfgb","ms":"","cat":"my60pypcz1kf","name":"Bomb","label":"","desc":"Throw a bomb that blows after a short fuse: heavy damage falling off from the centre, and a limb torn off every enemy it reaches. 20 s cooldown.","stat":"","req":""},{"id":"my60x86azlis","ms":"","cat":"my60s815lsl1","name":"Faster Draw","label":"","desc":"Weapons are ready sooner after you equip them.","stat":"-35% draw time","req":""},{"id":"my60xqrala86","ms":"","cat":"my60s815lsl1","name":"Handyman","label":"","desc":"Each hammer hit repairs more.","stat":"+15% repair per hit","req":""},{"id":"my60yhbavt2b","ms":"","cat":"my60r2kj76zz","name":"Acceleration","label":"","desc":"Keep moving forward to build up to +20% speed. Higher levels build it faster.","stat":"+25% build-up speed","req":""},{"id":"my60z74x7kfe","ms":"","cat":"my60r2kj76zz","name":"Drag Speed","label":"","desc":"You lose less speed while dragging a body.","stat":"-35% drag slowdown","req":""},{"id":"my60zkugnmg2","ms":"","cat":"my60r2kj76zz","name":"Stealth","label":"","desc":"Enemies take longer to spot you while you're in their sight, and hear your attacks and doors from less far away.","stat":"+12% time for enemies to spot you","req":""},{"max":3,"id":"my612fs1rgeb","ms":"","cat":"my611pjk9jgh","name":"Toughness","label":"","desc":"Take a little less damage from every hit.","stat":"-5% damage taken","req":"my60fz834jsl"},{"max":3,"id":"my612wx5t321","ms":"","cat":"my611pjk9jgh","name":"Stronger Counter","label":"","desc":"Perfect-block counters knock enemies back harder.","stat":"+20% counter force","req":"my60fz834jsl"},{"max":3,"id":"my613qrpze7r","ms":"","cat":"my611pjk9jgh","name":"Stronger Block","label":"","desc":"Blocking stops more damage.","stat":"+4% damage blocked","req":"my60fz834jsl"},{"id":"my61cbv1wjpt","ms":"","cat":"weapon","name":"Sword","label":"","desc":"","stat":"","req":"my60fz834jsl"},{"id":"my61cqa1227s","ms":"","cat":"weapon","name":"Dagger","label":"","desc":"","stat":"","req":"my60gs6883ub"},{"id":"my61cuq86vcn","ms":"","cat":"weapon","name":"Bow","label":"","desc":"","stat":"","req":"my60h7hm9tcr"},{"id":"my61gvc92yjd","ms":"","cat":"weapon","name":"Dual Swords","label":"","desc":"A sword in each hand: every swing hits with both blades. Once in a while a late block still counts as a perfect block, and holding an attack slows you less.","stat":"","req":"my61cbv1wjpt"},{"id":"my61jo8o5fhy","ms":"","cat":"weapon","name":"Dagger and Crossbow","label":"","desc":"Keep your Dagger and carry a hand crossbow in the other hand: your heavy attack becomes a crossbow shot. Hold to aim and charge, release to fire. Reloads in 3 s.","stat":"","req":"my61cqa1227s"},{"id":"my61k7kibngp","ms":"","cat":"weapon","name":"Windblade","label":"","desc":"A sword that carries the wind. A fully charged heavy enchants the blade: your next swing also sends a flying slash that hits as hard as the swing, cutting through a few enemies (weaker with each), then fades. The enchant takes a while to come back.","stat":"","req":"my61cbv1wjpt"},{"id":"my61klaylukv","ms":"","cat":"weapon","name":"Serpent Fang and Vipershot","label":"","desc":"Venom on blade and bolt. Every hit, dagger or bolt, poisons enemies: it eats their health over time and slows them down.","stat":"","req":"my61jo8o5fhy"},{"id":"my61l45oizt3","ms":"","cat":"weapon","name":"Serrated Blades","label":"","desc":"Saw-toothed blades: every attack tears limbs harder, and the attack charged by your auto-perfect block tears them harder still.","stat":"","req":"my61gvc92yjd"},{"id":"my61m2gu91h2","ms":"","cat":"weapon","name":"Longsword","label":"","desc":"Trade your Sword for a Longsword: more reach and stronger charged hits, but slower to charge. Its heavy is a sweeping pommel strike.","stat":"","req":"my61cbv1wjpt"},{"id":"my61mhdwzf18","ms":"","cat":"weapon","name":"Slatedge","label":"","desc":"A blade of living stone. Every swing is blunt and staggers harder. The heavy heaves a boulder from the ground where you look: it bursts on impact, staggering everything around it, and cracks every piece of armor on the enemy it hits.","stat":"","req":"my61m2gu91h2"},{"id":"my61ms1o49lu","ms":"","cat":"weapon","name":"Sword and Shield","label":"","desc":"Take up a shield: blocks stop 90% of a hit, and a perfect block knocks back every enemy in front of you, not just the attacker.","stat":"","req":"my61cbv1wjpt"},{"id":"my61n34r922b","ms":"","cat":"weapon","name":"Ignis","label":"","desc":"Your Longsword catches fire: a swing sets every enemy it hits burning, hurting a limb and their health over time, more with a charged swing. Then the blade needs a few seconds to relight.","stat":"","req":"my61m2gu91h2"},{"id":"my61nf63fi9h","ms":"","cat":"weapon","name":"Longbow","label":"","desc":"Trade your Bow for a tall Longbow: it takes longer to draw, but a full draw hits far harder and pierces through 1 enemy.\nArrows come back more slowly.","stat":"","req":"my61cuq86vcn"},{"id":"my61o7oy5q81","ms":"","cat":"weapon","name":"Galeshot","label":"","desc":"Your Longbow becomes the Galeshot: its arrows hit like hammers, piercing and crushing at once, and stagger whatever they hit. Right click looses a blast of wind instead of an arrow, hurling every enemy in front of you far back.","stat":"","req":"my61nf63fi9h"},{"id":"my61p1o4kklb","ms":"","cat":"weapon","name":"Gravitas","label":"","desc":"A sword and shield that bend gravity. Forward heavy: raise the shield (it blocks) and loose a gravity pulse that hurls everything in front of you back. Back heavy: hold the sword out and drag the enemy you aim at to you, stunned.","stat":"","req":"my61ms1o49lu"},{"id":"my61pevluco5","ms":"","cat":"weapon","name":"Rapier","label":"","desc":"Trade your Dagger for a Rapier: the same quick moves and parry with a much longer blade. After a parry, your next attack deals 75% more damage.","stat":"","req":"my61cqa1227s"},{"id":"my61ppkbeon5","ms":"","cat":"weapon","name":"Icepick","label":"","desc":"A blade of living ice. Your light attacks freeze the limbs they hit, and a parry freezes one of the attacker's limbs. Your heavy shatters frozen limbs for heavy damage, and a shattered head is fatal.","stat":"","req":"my61pevluco5"},{"id":"my61q0304bhs","ms":"","cat":"weapon","name":"Outlaw Sword and Shield","label":"","desc":"A spiked shield: perfect blocks wound the attacker, and normal blocks still cut them a little. Each counter dulls the spikes (8 charges); every kill sharpens them again (2 charges). Your shield bash rakes them with several extra slashes.","stat":"","req":"my61ms1o49lu"},{"id":"my61qjpi6990","ms":"","cat":"weapon","name":"Red Rose","label":"","desc":"A blade wreathed in roses. A parry still makes your next attack hit 75% harder, and now also charges it fully at once.","stat":"","req":"my61pevluco5"},{"id":"my61rpqhgqeo","ms":"","cat":"weapon","name":"Blades of Moonlight","label":"","desc":"Twin blades of moonlight. The heavy is a dashing slash: you flash through the enemy you aim at, striking its head. Perfect blocks gather moonlight, letting the dash cut through more enemies at once (up to 4).","stat":"","req":"my61gvc92yjd"},{"id":"my61won65h6f","ms":"my60ipqv43tb","cat":"ms","name":"Perfect Charge","label":"","desc":"Release a charged attack just as it reaches full charge (the ring turns blue and pulses) for 30% extra damage (15% for ranged attacks).\nCrossbows fully charged on their own, and attacks made fully charged at once Red","stat":"+0.3 s perfect window\n+30% damage on a perfect release","req":""},{"id":"my61wz6t5euk","ms":"my60ipqv43tb","cat":"ms","name":"Crippling Blows","label":"","desc":"Taking out an enemy's arm or leg staggers it, and it takes 25% more damage from everyone for 4 s.","stat":"","req":""},{"id":"my61y1vef4t1","ms":"my60ipqv43tb","cat":"ms","name":"Cleave","label":"","desc":"Every attack can hit one more enemy.","stat":"+1 enemy per swing","req":""},{"id":"my62651u6onl","ms":"my60r2kj76zz","cat":"ms","name":"Ghoststep","label":"","desc":"Each kill cloaks you for 5 s: enemies can't see you and your hits deal +50% damage. Kills while cloaked refresh it, up to 3 in a row. A hit that doesn't kill, or a kill with no refreshes left, breaks it (or uses up one of its strikes).","stat":"+5 s cloak","req":""},{"id":"my626f2hk2s3","ms":"my60r2kj76zz","cat":"ms","name":"Escape Artist","label":"","desc":"When a hit drops you below 25 health, you get 40% faster for 3 s, 10 shield health, and you're cloaked for 3 s. Then it recharges for 30 s.","stat":"","req":""},{"id":"my626kw70pvd","ms":"my60r2kj76zz","cat":"ms","name":"Bloodrush","label":"","desc":"Every kill gives you a burst of speed: you move 25% faster and swing 20% faster for 4\ns. Keep killing to keep it going.","stat":"","req":""},{"max":3,"id":"my64xb9z5wtv","ms":"","cat":"my64wtonzfxj","name":"Backstep","label":"","desc":"Walking backwards slows you down less.","stat":"+25% less slow walking backwards","req":"my60gs6883ub"},{"max":3,"id":"my6523o10k5c","ms":"","cat":"my64wtonzfxj","name":"Heavy Riposte","label":"","desc":"Parried enemies are knocked back harder and stunned for longer.","stat":"+30% parry knockback and stun","req":"my60gs6883ub"},{"max":3,"id":"my652fymjh4m","ms":"","cat":"my64wtonzfxj","name":"Quick Reflexes","label":"","desc":"Your parry window stays open longer.","stat":"+0.12 s parry window","req":"my60gs6883ub"},{"max":5,"id":"my654kinwswl","ms":"my60gs6883ub","cat":"ms","name":"Maim","label":"","desc":"Your hits that don't land on the head or a weakspot go for the legs instead, for 85% of the hit's limb damage. They'll be crawling in no time.","stat":"+85% of a hit's limb damage to a leg","req":"my60gs6883ub"}],"mpick":1,"maxv":1,"tree":[{"id":"begin","name":"Beginning","x":3,"y":5,"parent":"","color":"#d4b46a","section":"","path":"","icon":"?","cost":1,"ranks":1,"desc":"","stat":"","locks":""},{"id":"rr","name":"Rerolls","icon":"?","section":"Adaptation","path":"","color":"#9365d6","x":1,"y":4,"parent":"begin","cost":1,"ranks":3,"desc":"Get 1 free reroll every run. Stacks up to 3.","stat":"","locks":""},{"id":"su","name":"Starting Upgrade","icon":"?","section":"Adaptation","path":"","color":"#9365d6","x":1,"y":3,"parent":"rr","cost":3,"ranks":1,"desc":"Get a free upgrade at the start of every run.","stat":"","locks":""},{"id":"u1","name":"Extra Upgrade 1","icon":"?","section":"Adaptation","path":"Greed","color":"#b853b9","x":0,"y":2,"parent":"su","cost":4,"ranks":1,"desc":"Get a free upgrade when you get your first weapon choice.","stat":"","locks":["Gambler"]},{"id":"u2","tree":"","name":"Extra Upgrade 2","icon":"?","section":"Adaptation","path":"Greed","color":"#b753b9","x":0,"y":1,"parent":"u1","cost":5,"ranks":1,"desc":"Get a free upgrade when you get your second weapon choice.","stat":"","locks":[]},{"id":"ban","name":"Banishes","icon":"?","section":"Adaptation","path":"Gambler","color":"#7468ea","x":2,"y":2,"parent":"su","cost":1,"ranks":2,"desc":"Get 1 extra banish every run. Stacks up to 2.","stat":"","locks":["Greed"]},{"id":"xr","name":"Extra Rerolls","icon":"?","section":"Adaptation","path":"Gambler","color":"#7468ea","x":2,"y":1,"parent":"ban","cost":1,"ranks":3,"desc":"Get 1 more free reroll every run. Stacks up to 3.","stat":"","locks":[]},{"id":"xo","name":"Extra Option","x":2,"y":0,"parent":"xr","color":"#7468ea","section":"Adaptation","path":"Gambler","icon":"4","cost":2,"ranks":1,"desc":"Upgrade choices show 4 options instead of 3.","stat":"","locks":[]},{"id":"pr","name":"Productivity","icon":"?","section":"Operator","path":"","color":"#d99a55","x":5,"y":4,"parent":"begin","cost":1,"ranks":3,"desc":"+5% hammer repair amount and +4% heal rate. Stacks up to 3.","stat":"","locks":""},{"id":"tm","name":"Taskmaster","icon":"?","section":"Operator","path":"","color":"#d99a55","x":5,"y":3,"parent":"pr","cost":3,"ranks":1,"desc":"+15% hammer repair speed and +10% drag speed.","stat":"","locks":""},{"id":"sb","name":"Shielding Bandages","icon":"?","section":"Operator","path":"Healing","color":"#e5c158","x":4,"y":2,"parent":"tm","cost":4,"ranks":1,"desc":"Healing yourself also gives you shield health, up to 5.","stat":"","locks":"Repair"},{"id":"cr","name":"Chain Repair","icon":"?","section":"Operator","path":"Repair","color":"#ce5b39","x":6,"y":2,"parent":"tm","cost":4,"ranks":1,"desc":"While repairing, an orange chain of lightning always jumps to another repairable near you that isn't under attack (a random one, if there are several and repairs it for half as much.","stat":"","locks":""},{"id":"my60fz834jsl-0","name":"Knight","x":3,"y":4,"parent":"","color":"#6f90c8","section":"","path":"","icon":"?","cost":1,"ranks":1,"desc":"","stat":"","locks":"","tree":"my60fz834jsl"},{"id":"my60fz834jsl-1","tree":"my60fz834jsl","name":"Technique I","icon":"?","section":"Technique","path":"","color":"#c8574c","x":1,"y":3,"parent":"my60fz834jsl-0","cost":1,"ranks":3,"desc":"Draw your weapon 10% faster. Stacks up to 3.","stat":"","locks":""},{"id":"my60fz834jsl-2","tree":"my60fz834jsl","name":"Technique II","icon":"?","section":"Technique","path":"","color":"#c8574c","x":1,"y":2,"parent":"my60fz834jsl-1","cost":1,"ranks":1,"desc":"A slightly longer pertect block window (+0.05 s, parries too) and your block stops 5% more damage.","stat":"","locks":""},{"id":"my60fz834jsl-3","tree":"my60fz834jsl","name":"Guard I","icon":"?","section":"Technique","path":"Guard","color":"#ac3e53","x":0,"y":1,"parent":"my60fz834jsl-2","cost":3,"ranks":1,"desc":"You can't perfect block anymore. Instead you get a guard meter: while it's full, blocking stops 20% more damage. Each hit you block drains it back toward a normal block, and it refills while your guard is down.\nWhile it isn't empty, your block can stop up to 100% of a hit (blocks","stat":"","locks":"Counter"},{"id":"my60fz834jsl-4","tree":"my60fz834jsl","name":"Guard II","icon":"?","section":"Technique","path":"Guard","color":"#ac3d53","x":0,"y":0,"parent":"my60fz834jsl-3","cost":3,"ranks":1,"desc":"Your block stops 10% more damage, and every hit you block stores 35% charge for your next swing, light or heavy, up to a full charge.","stat":"","locks":""},{"id":"my60fz834jsl-5","tree":"my60fz834jsl","name":"Counter I","icon":"?","section":"Technique","path":"Counter","color":"#d67b4a","x":2,"y":1,"parent":"my60fz834jsl-2","cost":3,"ranks":1,"desc":"Your block becomes a parry: press to parry, with the same timing as a perfect block. You can't hold a guard anymore. Parried enemies are stunned 1.5x as long.","stat":"","locks":"Guard"},{"id":"my60fz834jsl-6","tree":"my60fz834jsl","name":"Counter II","icon":"?","section":"Technique","path":"Counter","color":"#d67b4a","x":2,"y":0,"parent":"my60fz834jsl-5","cost":3,"ranks":1,"desc":"Landing a parry makes your next swing within 4 seconds deal 20%\nmore damage.","stat":"","locks":""},{"id":"my60fz834jsl-7","tree":"my60fz834jsl","name":"Duty I","icon":"?","section":"Duty","path":"","color":"#dcb65a","x":5,"y":3,"parent":"my60fz834jsl-0","cost":1,"ranks":3,"desc":"Take 1.5% less damage and deal 3% more damage. Stacks up to 3.","stat":"","locks":""},{"id":"my60fz834jsl-8","tree":"my60fz834jsl","name":"Duty II","icon":"?","section":"Duty","path":"","color":"#dcb65a","x":5,"y":2,"parent":"my60fz834jsl-7","cost":2,"ranks":2,"desc":"+5 max health. Stacks up to 2.","stat":"","locks":""},{"id":"my60fz834jsl-9","tree":"my60fz834jsl","name":"Conquer I","icon":"?","section":"Duty","path":"Conquer","color":"#ce8e32","x":4,"y":1,"parent":"my60fz834jsl-8","cost":3,"ranks":1,"desc":"You can't get damage reduction anymore (armor, upgrades, skills).\nInstead, half of it becomes extra damage: 10% reduction becomes +5% damage.","stat":"","locks":"Defend"},{"id":"my60fz834jsl-10","tree":"my60fz834jsl","name":"Conquer II","icon":"?","section":"Duty","path":"Conquer","color":"#ce8e32","x":4,"y":0,"parent":"my60fz834jsl-9","cost":3,"ranks":1,"desc":"Move faster while holding a swing: 30% of the slow is gone.","stat":"","locks":""},{"id":"my60fz834jsl-11","tree":"my60fz834jsl","name":"Defend I","icon":"?","section":"Duty","path":"Defend","color":"#e6d58c","x":6,"y":1,"parent":"my60fz834jsl-8","cost":3,"ranks":1,"desc":"Take 10% less damage, but deal 10% less damage.","stat":"","locks":"Conquer"},{"id":"my60fz834jsl-12","tree":"my60fz834jsl","name":"Defend II","icon":"?","section":"Duty","path":"Defend","color":"#e6d58c","x":6,"y":0,"parent":"my60fz834jsl-11","cost":3,"ranks":1,"desc":"Take 5% less damage. Active ability, Bodyguard: toggle it on or off any time (no cooldown). While it's on, you take 35% of the damage teammates within 30 studs take, and beams show who you're covering. Doesn't cover teammates who have Bodyguard on or the","stat":"","locks":""},{"id":"my60gs6883ub-0","name":"Rogue","x":4,"y":1,"parent":"","color":"#c8574c","section":"","path":"","icon":"?","cost":1,"ranks":1,"desc":"","stat":"","locks":"","tree":"my60gs6883ub"},{"id":"my60gs6883ub-1","tree":"my60gs6883ub","name":"Technique I","icon":"?","section":"Technique","path":"","color":"#c8574c","x":3,"y":1,"parent":"my60gs6883ub-0","cost":1,"ranks":3,"desc":"Your swings charge 4% faster. Stacks up to 3.","stat":"","locks":""},{"id":"my60gs6883ub-2","tree":"my60gs6883ub","name":"Technique II","icon":"?","section":"Technique","path":"","color":"#c8574c","x":2,"y":1,"parent":"my60gs6883ub-1","cost":2,"ranks":1,"desc":"Deal 15% more damage to crawling enemies.","stat":"","locks":""},{"id":"my60gs6883ub-3","tree":"my60gs6883ub","name":"Butcher I","icon":"?","section":"Technique","path":"Butcher","color":"#8e2f2f","x":1,"y":0,"parent":"my60gs6883ub-2","cost":3,"ranks":1,"desc":"Deal 15% less damage, but 25% more limb damage.","stat":"","locks":""},{"id":"my60gs6883ub-4","tree":"my60gs6883ub","name":"Butcher II","icon":"?","section":"Technique","path":"Butcher","color":"#8e2f2f","x":0,"y":0,"parent":"my60gs6883ub-3","cost":3,"ranks":1,"desc":"Every limb you take off in a row gives +8% limb damage, up to 5 times (+40%). A hit that takes nothing off, or 6 seconds without taking one off, ends the streak.","stat":"","locks":""},{"id":"my60gs6883ub-5","tree":"my60gs6883ub","name":"Duelist I","icon":"?","section":"Technique","path":"Duelist","color":"#d9735f","x":1,"y":2,"parent":"my60gs6883ub-2","cost":3,"ranks":1,"desc":"Your attacks hit only 1 enemy each, but deal 20% more damage and charge 15% faster. Enemies you parry are stunned almost twice as\nlong","stat":"","locks":""},{"id":"my60gs6883ub-6","tree":"my60gs6883ub","name":"Duelist II","icon":"?","section":"Technique","path":"Duelist","color":"#d9735f","x":0,"y":2,"parent":"my60gs6883ub-5","cost":3,"ranks":1,"desc":"Deal 10% more damage, charge 15% faster, and your hits ignore 30% more of enemy armor's protection.","stat":"","locks":""},{"id":"my60gs6883ub-7","tree":"my60gs6883ub","name":"Lineage I","icon":"?","section":"Lineage","path":"","color":"#8c5ac8","x":5,"y":1,"parent":"my60gs6883ub-0","cost":1,"ranks":3,"desc":"+7% stealth: enemies take longer to spot you, and hear your attacks and doors from less far away. Stacks up to 3.","stat":"","locks":""},{"id":"my60gs6883ub-8","tree":"my60gs6883ub","name":"Lineage II","icon":"?","section":"Lineage","path":"","color":"#8c5ac8","x":6,"y":1,"parent":"my60gs6883ub-7","cost":2,"ranks":1,"desc":"Your swings are silent: enemies can't hear you attack.","stat":"","locks":""},{"id":"my60gs6883ub-9","tree":"my60gs6883ub","name":"Assassin I","icon":"?","section":"Lineage","path":"Assassin","color":"#8c5ac8","x":7,"y":0,"parent":"my60gs6883ub-8","cost":3,"ranks":1,"desc":"Every cloak lasts 25% longer and takes 1 more strike to break (on top\nof Phantom's).","stat":"","locks":"Ninja"},{"id":"my60gs6883ub-10","tree":"my60gs6883ub","name":"Assassin II","icon":"?","section":"Lineage","path":"Assassin","color":"#8c5ac8","x":8,"y":0,"parent":"my60gs6883ub-9","cost":3,"ranks":1,"desc":"Active ability, Vanish: cloak yourself for 6 seconds. Once per wave.","stat":"","locks":""},{"id":"my60gs6883ub-11","tree":"my60gs6883ub","name":"Ninja I","icon":"?","section":"Lineage","path":"Ninja","color":"#6969ce","x":7,"y":2,"parent":"my60gs6883ub-8","cost":3,"ranks":1,"desc":"Landing a parry makes you move 25% faster for 3 seconds.","stat":"","locks":"Assassin"},{"id":"my60gs6883ub-12","tree":"my60gs6883ub","name":"Ninja II","icon":"?","section":"Lineage","path":"Ninja","color":"#6969ce","x":8,"y":2,"parent":"my60gs6883ub-11","cost":3,"ranks":1,"desc":"Active ability, Shadow Sprint: move 60% faster for 4 seconds.\nMeanwhile your attacks hit enemies' heads, but at most 2 enemies each. Once per wave.","stat":"","locks":""},{"id":"my60h7hm9tcr-0","name":"Archer","x":4,"y":4,"parent":"","color":"#74a85a","section":"","path":"","icon":"?","cost":1,"ranks":1,"desc":"","stat":"","locks":"","tree":"my60h7hm9tcr"},{"id":"my60h7hm9tcr-1","tree":"my60h7hm9tcr","name":"Technique I","icon":"?","section":"Technique","path":"","color":"#c8574c","x":3,"y":3,"parent":"my60h7hm9tcr-0","cost":1,"ranks":3,"desc":"Your attacks charge 5% faster. Stacks up to 3.","stat":"","locks":""},{"id":"my60h7hm9tcr-2","tree":"my60h7hm9tcr","name":"Technique II","icon":"?","section":"Technique","path":"","color":"#c8574c","x":2,"y":2,"parent":"my60h7hm9tcr-1","cost":2,"ranks":1,"desc":"Your hits on an enemy's legs deal double limb damage: cripple and\nsever legs much sooner.","stat":"","locks":""},{"id":"my60h7hm9tcr-3","tree":"my60h7hm9tcr","name":"Sharpshooter I","icon":"?","section":"Technique","path":"Sharpshooter","color":"#d67b4a","x":2,"y":1,"parent":"my60h7hm9tcr-2","cost":3,"ranks":1,"desc":"Fully charged shots that don't already pierce go through 1 enemy (both crossbows' bolts too; every Longbow shot), but you deal 10% less damage.","stat":"","locks":""},{"id":"my60h7hm9tcr-4","tree":"my60h7hm9tcr","name":"Sharpshooter II","icon":"?","section":"Technique","path":"Sharpshooter","color":"#d67b4a","x":2,"y":0,"parent":"my60h7hm9tcr-3","cost":3,"ranks":1,"desc":"The first enemy each shot hits takes 15% more damage for every enemy the shot can pierce. Your attacks charge 5% slower.","stat":"","locks":""},{"id":"my60h7hm9tcr-5","tree":"my60h7hm9tcr","name":"Marksman I","icon":"?","section":"Technique","path":"Marksman","color":"#8e2f2f","x":1,"y":2,"parent":"my60h7hm9tcr-2","cost":3,"ranks":1,"desc":"Your attacks charge 20% faster and deal 15% more damage, but your shots pierce 1 less enemy (it cancels out pierce from other sources).","stat":"","locks":""},{"id":"my60h7hm9tcr-6","tree":"my60h7hm9tcr","name":"Marksman II","icon":"?","section":"Technique","path":"Marksman","color":"#8e2f2f","x":0,"y":2,"parent":"my60h7hm9tcr-5","cost":3,"ranks":1,"desc":"Every headshot in a row makes your attacks charge 8% faster, up to 5 times (+40%). A shot that doesn't hit a head, or 6 seconds without a headshot, ends the streak.","stat":"","locks":""},{"id":"my60h7hm9tcr-7","name":"Supply I","x":5,"y":3,"parent":"my60h7hm9tcr-0","color":"#5fa89c","section":"Supply","path":"","icon":"?","cost":1,"ranks":3,"desc":"","stat":"","locks":"","tree":"my60h7hm9tcr"},{"id":"my60h7hm9tcr-8","tree":"my60h7hm9tcr","name":"Supply II","icon":"?","section":"Supply","path":"","color":"#5fa89c","x":6,"y":2,"parent":"my60h7hm9tcr-7","cost":2,"ranks":1,"desc":"+2 max arrows.","stat":"","locks":""},{"id":"my60h7hm9tcr-9","tree":"my60h7hm9tcr","name":"Endless I","icon":"?","section":"Supply","path":"Endless","color":"#5fa89c","x":6,"y":1,"parent":"my60h7hm9tcr-8","cost":3,"ranks":1,"desc":"+2 max arrows. When a wave is cleared, half your max arrows come back at once.\nFOWING","stat":"","locks":""},{"id":"my60h7hm9tcr-10","tree":"my60h7hm9tcr","name":"Endless II","icon":"?","section":"Supply","path":"Endless","color":"#5fa89c","x":6,"y":0,"parent":"my60h7hm9tcr-9","cost":3,"ranks":1,"desc":"Active ability, Reserve Quiver: fill your reserve with 3/4 of your max arrows, used once you run out. Doesn't stack. Once per wave.","stat":"","locks":""},{"id":"my60h7hm9tcr-11","tree":"my60h7hm9tcr","name":"Flowing I","icon":"?","section":"Supply","path":"Flowing","color":"#4f8acb","x":7,"y":2,"parent":"my60h7hm9tcr-8","cost":3,"ranks":1,"desc":"Your arrows recharge 20% faster, but you have 1 less max arrow.","stat":"","locks":""},{"id":"my60h7hm9tcr-12","tree":"my60h7hm9tcr","name":"Flowing II","icon":"?","section":"Supply","path":"Flowing","color":"#4f8acb","x":8,"y":2,"parent":"my60h7hm9tcr-11","cost":3,"ranks":1,"desc":"Active ability, Flow State: for 7 seconds your arrows recharge 3 times as fast and your attacks charge 30% faster. Once per wave.","stat":"","locks":""}],"points":0,"classTrees":1}</script>
+<script type="application/json" id="data">{"cats":[
+{"id":"class","name":"Class","color":"#d4b46a","limit":1},
+{"id":"combat","name":"Combat","color":"#b0503f","limit":0},
+{"id":"item","name":"Item","color":"#9a70b4","limit":0}],
+"cards":[
+{"id":"knight","cat":"class","name":"Knight","label":"","desc":"","stat":"","req":""},
+{"id":"powerguard","cat":"ms","ms":"knight","name":"Powerguard","label":"KNIGHT · MILESTONE","desc":"Every hit you block staggers and stuns the attacker, at half the force of a perfect block.","stat":"+50% of a perfect block’s stun on every block","req":"knight"},
+{"id":"heavycd","cat":"combat","name":"Heavy Attack Cooldown","label":"","desc":"Your heavy attack is ready again sooner.","stat":"-8% heavy attack cooldown","req":""},
+{"id":"bomb","cat":"item","name":"Bomb","label":"","desc":"Throw a bomb that blows after a short fuse: heavy damage falling off from the centre, and a limb torn off every enemy it reaches. 20 s cooldown.","stat":"","req":""}]}</script>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -143,7 +210,6 @@ function ensure(){
   if(!cat('weapon')) D.cats.splice(1,0,{id:'weapon',name:'Weapon',color:'#fe8b3c',limit:1});
   if(cat('weapon').name==='T2 Weapon') Object.assign(cat('weapon'),{name:'Weapon',color:'#fe8b3c'});
   if(!D.maxv){D.cards.forEach(c=>delete c.max);D.maxv=1}
-  D.mpick=D.mpick||1;
   D.tree=D.tree||JSON.parse(JSON.stringify(SEED));
   seedClasses();
   D.cards.forEach(c=>{if(c.cat==='milestone'&&card(c.req)?.cat==='class'){c.ms=c.req;c.cat='ms'}});
@@ -155,7 +221,7 @@ function blocked(c){
     if(!unlocked(c.ms)) return 'Locked';
     if(n>=maxLv(c)) return 'Max level';
     if(c.req&&!picks[c.req]) return 'Locked';
-    return !n&&Object.keys(picks).filter(i=>card(i).ms===c.ms).length>=D.mpick?'Category full':'';
+    return '';
   }
   const k=cat(c.cat);
   if(n>=maxLv(c)) return 'Max level';
@@ -212,7 +278,7 @@ function render(){
   const groups=[card(picked('class')),...D.cats.filter(k=>!slot(k.id))].filter(g=>g&&unlocked(g.id)&&D.cards.some(c=>c.ms===g.id));
   const tiles=groups.map(g=>{
     const mine=Object.keys(picks).filter(i=>card(i).ms===g.id);
-    const room=mine.length<Math.min(D.mpick,D.cards.filter(c=>c.ms===g.id).length);
+    const room=mine.length<D.cards.filter(c=>c.ms===g.id).length;
     return mine.map(i=>cardHTML(card(i),`<button data-drop="${esc(i)}">Remove</button>`)).join('')+
       (room?plus(esc('ms:'+g.id),`Choose ${esc(g.name)} milestone`):'');
   }).join('');
@@ -224,6 +290,14 @@ function render(){
   $('icon').style.backgroundImage=ok?`url("${meta.icon}")`:'';
   $('iconText').textContent=ok?'':'Choose image';
   keep();
+}
+const tag=id=>{let h=2166136261;for(const ch of id) h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return (h%1679616).toString(36).padStart(4,'0')};
+const pack=o=>Object.entries(o).map(([i,n])=>tag(i)+n.toString(36)).join('');
+const unpack=(text,list)=>Object.fromEntries((text.match(/.{5}/g)||[]).map(p=>[list.find(x=>tag(x.id)===p.slice(0,4))?.id,parseInt(p[4],36)]).filter(([i])=>i));
+function buildCode(){
+  const parts=[pack(picks),pack(learned),encodeURIComponent(meta.name),encodeURIComponent(meta.desc)];
+  while(parts.length&&!parts.at(-1)) parts.pop();
+  return '#b/'+parts.join('/');
 }
 function keep(){try{localStorage.setItem('hd-build',JSON.stringify({meta,picks,learned}))}catch(e){}}
 document.addEventListener('click',e=>{
@@ -257,7 +331,11 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(saved) load(saved.meta,saved.picks,saved.learned);
   }catch(e){}
   try{
-    if(location.hash.startsWith('#b-')){
+    if(location.hash.startsWith('#b/')){
+      const [p='',l='',name='',desc='']=location.hash.slice(3).split('/');
+      load({name:decodeURIComponent(name),desc:decodeURIComponent(desc)},unpack(p,D.cards),unpack(l,D.tree));
+      history.replaceState(null,'',location.pathname);
+    } else if(location.hash.startsWith('#b-')){
       const h=JSON.parse(decodeURIComponent(location.hash.slice(3)));
       load(h.meta,h.picks,h.learned);
       history.replaceState(null,'',location.pathname);
@@ -282,10 +360,11 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('close').onclick=()=>$('picker').close();
   $('clear').onclick=()=>{picks={};learned={};meta={name:'',desc:'',icon:''};$('bname').value=$('bdesc').value='';render()};
   $('share').onclick=async()=>{
-    const link=location.href.split('#')[0]+'#b-'+encodeURIComponent(JSON.stringify({meta:{name:meta.name,desc:meta.desc},picks,learned}));
+    const link=location.href.split('#')[0]+buildCode();
     try{await navigator.clipboard.writeText(link);$('msg').textContent='Link copied (image not included)'}
-    catch(e){location.hash=link.split('#')[1];$('msg').textContent='Copy the link from the address bar'}
+    catch(e){$('msg').textContent=link}
   };
+  window.onhashchange=()=>{if(location.hash.startsWith('#b'))location.reload()};
   render();
 });
 </script>
@@ -410,4 +489,186 @@ document.addEventListener('click',e=>{
 });
 </script>
 
-</body></html>
+<script id="admjs">
+window.ADMIN=true;
+const SHELL=document.documentElement.cloneNode(true);
+const KEY='hd-admin-data';
+let editing=null, noteTimer;
+function say(text){
+  $('note').textContent=text;$('note').hidden=false;
+  clearTimeout(noteTimer);noteTimer=setTimeout(()=>$('note').hidden=true,4000);
+}
+try{const s=localStorage.getItem(KEY);if(s)D=JSON.parse(s)}catch(e){}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const opts=list=>list.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+const form=()=>({color:!$('ms').value&&$('cat').value==='class'?$('ccolor').value:'',max:Math.max(1,parseInt($('max').value)||5),id:editing||uid(),ms:$('ms').value,cat:$('ms').value?'ms':$('cat').value,name:$('name').value.trim(),label:$('label').value.trim(),desc:$('desc').value,stat:$('stat').value,req:!$('ms').value?$('req').value:card($('ms').value)?$('ms').value:''});
+function lists(){
+  const a=$('cat').value,r=$('req').value,m=$('ms').value;
+  $('ms').innerHTML='<option value="">Not a milestone</option>'+opts([...D.cards.filter(c=>c.cat==='class'),...D.cats.filter(k=>!slot(k.id))]);
+  $('ms').value=m;if($('ms').selectedIndex<0)$('ms').value='';
+  $('cat').innerHTML=opts(D.cats); if(cat(a))$('cat').value=a;
+  $('req').innerHTML='<option value="">Nothing</option>'+opts(D.cards.filter(c=>c.id!==editing)); if(card(r))$('req').value=r;
+  $('catPick').innerHTML='<option value="">New category</option>'+opts(D.cats);
+}
+function preview(){
+  $('cat').disabled=$('req').disabled=!!$('ms').value;
+  $('ccolorBox').hidden=!!$('ms').value||$('cat').value!=='class';
+  $('preview').innerHTML=cardHTML(form());
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){say('Could not save in this browser. Download a backup now.')}
+  render();lists();preview();
+}
+function resetCard(){editing=null;const c=$('cat').value;$('cardForm').reset();lists();$('cat').value=c;$('req').value='';preview()}
+function download(name,text){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));
+  a.download=name;a.click();
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  lists();preview();
+  let nodeId=null;
+  const NF=['name','icon','section','path','color','x','y','parent','cost','ranks','desc','stat'];
+  const tf=k=>$('n_'+k);
+  const pathsIn=()=>[...new Set(inTree($('treePick').value).map(n=>n.path).filter(Boolean))];
+  const lockChecks=chosen=>$('lockBox').innerHTML=pathsIn().filter(p=>p!==tf('path').value.trim()).map(p=>`<span><input type="checkbox" value="${esc(p)}" aria-label="Lock ${esc(p)}" ${chosen.includes(p)?'checked':''}> ${esc(p)}</span>`).join('')||'<span class="req">No other paths in this tree.</span>';
+  const ticked=()=>[...$('lockBox').querySelectorAll('input:checked')].map(i=>i.value);
+  const lockAdmin=()=>{
+    for(const id of ['pairA','pairB']){
+      const v=$(id).value, l=pathsIn();
+      $(id).innerHTML=l.map(p=>`<option>${esc(p)}</option>`).join('');
+      $(id).value=l.includes(v)?v:l[id==='pairA'?0:1]||'';
+    }
+    $('lockList').innerHTML=inTree($('treePick').value).flatMap(n=>locksOf(n).map(p=>`<li>${esc(n.name)} locks ${esc(p)}</li>`)).join('')||'<li>No locks in this tree.</li>';
+  };
+  const setPair=on=>{
+    const a=$('pairA').value,b=$('pairB').value;
+    if(!a||!b||a===b) return say('Choose two different paths.');
+    const list=inTree($('treePick').value);
+    for(const [from,to] of [[a,b],[b,a]]) for(const n of list.filter(n=>n.path===from)){
+      const rest=locksOf(n).filter(p=>p!==to);
+      if(on&&node(n.parent)?.path!==from) rest.push(to);
+      n.locks=rest;
+    }
+    save();fill(nodeId?node(nodeId):blank);say(on?a+' and '+b+' now lock each other.':'Lock removed.');
+  };
+  $('pairAdd').onclick=()=>setPair(true);$('pairDel').onclick=()=>setPair(false);
+  const treeAdmin=()=>{
+    lockAdmin();
+    const pick=$('treePick').value;
+    $('treePick').innerHTML='<option value="">Universal</option>'+opts(D.cards.filter(c=>c.cat==='class'));
+    $('treePick').value=card(pick)?pick:'';
+    drawTree($('treeEdit'),$('treePick').value,true);
+    const p=tf('parent').value;
+    tf('parent').innerHTML='<option value="">Nothing (root)</option>'+opts(inTree($('treePick').value).filter(n=>n.id!==nodeId));
+    tf('parent').value=node(p)?p:'';$('points_max').value=D.points||0;
+  };
+  const fill=n=>{nodeId=n.id||null;treeAdmin();for(const k of NF)tf(k).value=n[k]??'';lockChecks(locksOf(n));};
+  tf('path').oninput=()=>lockChecks(ticked());
+  const blank={icon:'?',color:'#9365d6',x:3,y:4,cost:1,ranks:1};
+  fill(blank);
+  $('treeEdit').onclick=e=>{
+    const b=e.target.closest('[data-node]');
+    if(b){fill(node(b.dataset.node));say('Editing '+node(nodeId).name+'. Click an empty square to move it.');return}
+    const el=$('treeEdit'),r=el.getBoundingClientRect();
+    tf('x').value=Math.floor((e.clientX-r.left)/CW)+ +el.dataset.x0;
+    tf('y').value=Math.floor((e.clientY-r.top)/CH)+ +el.dataset.y0;
+    say('Position set. Press Save node.');
+  };
+  $('treePick').onchange=()=>fill(blank);
+  $('nodeNew').onclick=()=>fill(blank);
+  $('nodeSave').onclick=()=>{
+    const n={id:nodeId||uid(),tree:$('treePick').value};
+    for(const k of NF) n[k]=tf(k).value.trim();
+    for(const k of ['x','y','cost','ranks']) n[k]=parseInt(n[k])||0;
+    n.locks=ticked();
+    n.cost=Math.max(0,n.cost);n.ranks=Math.max(1,n.ranks);
+    if(!n.name) return say('Give the node a name.');
+    if(inTree(n.tree).some(o=>o.id!==n.id&&o.x===n.x&&o.y===n.y)) return say('Another node is in that square.');
+    for(let p=n.parent;p;p=node(p)?.parent) if(p===n.id) return say('These nodes would require each other.');
+    const i=D.tree.findIndex(o=>o.id===n.id);
+    i<0?D.tree.push(n):D.tree[i]=n;
+    nodeId=n.id;save();treeAdmin();say('Saved '+n.name);
+  };
+  $('nodeDel').onclick=e=>{
+    if(!nodeId) return;
+    if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Click again to delete';return}
+    delete e.target.dataset.sure;e.target.textContent='Delete node';
+    const up=node(nodeId).parent;
+    D.tree.forEach(n=>{if(n.parent===nodeId)n.parent=up});
+    D.tree=D.tree.filter(n=>n.id!==nodeId);
+    fill(blank);save();treeAdmin();
+  };
+  $('points_max').onchange=()=>{D.points=Math.max(0,parseInt($('points_max').value)||0);save()};
+  $('restore').addEventListener('change',()=>setTimeout(()=>fill(blank),300));
+  $('cardForm').oninput=preview;
+  $('newCard').onclick=resetCard;
+  $('cardForm').onsubmit=$('catForm').onsubmit=e=>e.preventDefault();
+  $('cardSave').onclick=()=>{
+    if(!$('name').value.trim()) return say('Give the card a name.');
+    const c=form();
+    if(!c.cat) return say('Create a category first.');
+    if(c.cat==='weapon'&&!['class','weapon'].includes(card(c.req)?.cat)) return say('Set "Requires card" to a class, or to the weapon this upgrades from.');
+    if(c.ms&&D.cards.filter(x=>x.ms===c.ms&&x.id!==c.id).length>=3) return say('That class or category already has 3 milestones.');
+    for(let r=c.req;r;r=card(r)?.req) if(r===c.id) return say('These cards would require each other.');
+    const i=D.cards.findIndex(x=>x.id===c.id);
+    i<0?D.cards.push(c):D.cards[i]=c;
+    resetCard();save();say('Saved '+c.name);
+  };
+  $('catPick').onchange=()=>{
+    const k=cat($('catPick').value);
+    $('catName').value=k?.name||'';$('catColor').value=k?.color||'#d4b46a';$('catLimit').value=k?.limit||0;
+  };
+  $('catSave').onclick=()=>{
+    if(!$('catName').value.trim()) return say('Give the category a name.');
+    const id=$('catPick').value||uid();
+    const k={id,name:$('catName').value.trim(),color:$('catColor').value,limit:Math.max(0,parseInt($('catLimit').value)||0)};
+    const i=D.cats.findIndex(x=>x.id===id);
+    i<0?D.cats.push(k):D.cats[i]=k;
+    $('catForm').reset();save();say('Saved '+k.name);
+  };
+  $('catDel').onclick=()=>{
+    const id=$('catPick').value;
+    if(!id) return;
+    if(slot(id)) return say('The Class and Weapon categories are used by the build slots.');
+    if(D.cards.some(c=>c.cat===id||c.ms===id)) return say('Move or delete the cards in this category first.');
+    D.cats=D.cats.filter(k=>k.id!==id);$('catForm').reset();save();
+  };
+  document.addEventListener('click',e=>{
+    const {edit,del}=e.target.dataset;
+    if(edit){
+      const c=card(edit);editing=edit;lists();
+      $('ms').value=c.ms||'';
+      for(const k of ['cat','name','label','desc','stat','req','max']) if(k!=='cat'||!c.ms) $(k).value=k==='max'?c.max||5:c[k];
+      $('ccolor').value=c.color||cat('class').color;
+      preview();$('cardForm').scrollIntoView();say('Editing '+c.name+'. Press Save card when done.');
+    }
+    if(del&&D.cards.some(c=>c.ms===del)) return say('Delete or move the milestones for this class first.');
+    if(del&&!e.target.dataset.sure){
+      e.target.dataset.sure=1;e.target.textContent='Click again to delete';
+    } else if(del){
+      D.cards=D.cards.filter(c=>c.id!==del);
+      D.cards.forEach(c=>{if(c.req===del)c.req=''});
+      resetCard();save();
+    }
+  });
+  $('export').onclick=()=>{
+    const page=SHELL.cloneNode(true);
+    page.querySelector('#adm').remove();
+    page.querySelector('#admjs')?.remove();
+    page.querySelector('#data').textContent=JSON.stringify(D).replace(/</g,'\\u003c');
+    download('index.html','<!doctype html>\n'+page.outerHTML);
+  };
+  $('backup').onclick=()=>download('cards-backup.json',JSON.stringify(D,null,1));
+  $('restore').onchange=async e=>{
+    try{
+      const d=JSON.parse(await e.target.files[0].text());
+      if(!Array.isArray(d.cats)||!Array.isArray(d.cards)) throw 0;
+      D=d;picks={};resetCard();save();
+    }catch(err){say('That file is not a valid backup.')}
+    e.target.value='';
+  };
+});
+</script>
+</body>
+</html>
